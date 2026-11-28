@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="xmatch">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPLA3 X-MATCH ANALYZER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,700;1,700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* テーマ別カラー変数（高コントラスト・グレー文字なし） */
+    :root, [data-theme="xmatch"] {
+      --bg-body: #070d19;
+      --bg-pattern: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+                    radial-gradient(circle at 85% 80%, rgba(129, 140, 248, 0.14) 0%, transparent 45%);
+      --bg-card: #101b30;
+      --bg-panel: #091122;
+      --border-card: #263b61;
+      --text-main: #ffffff;
+      --text-sub: #bae6fd;
+      --accent-primary: #38bdf8;
+      --accent-secondary: #fde047;
+      --ink-win: #2dd4bf;
+      --ink-lose: #fb7185;
+      --btn-bg: #2dd4bf;
+      --btn-text: #042f2e;
+    }
+
+    [data-theme="bankara"] {
+      --bg-body: #0c0a09;
+      --bg-pattern: radial-gradient(circle at 10% 20%, rgba(250, 204, 21, 0.14) 0%, transparent 45%),
+                    radial-gradient(circle at 90% 75%, rgba(244, 63, 94, 0.16) 0%, transparent 45%);
+      --bg-card: #1c1917;
+      --bg-panel: #12100e;
+      --border-card: #44403c;
+      --text-main: #ffffff;
+      --text-sub: #fef08a;
+      --accent-primary: #facc15;
+      --accent-secondary: #fb7185;
+      --ink-win: #a3e635;
+      --ink-lose: #f43f5e;
+      --btn-bg: #facc15;
+      --btn-text: #0c0a09;
+    }
+
+    [data-theme="order"] {
+      --bg-body: #f1f5f9;
+      --bg-pattern: radial-gradient(circle at 20% 10%, rgba(14, 165, 233, 0.12) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 90%, rgba(244, 63, 94, 0.10) 0%, transparent 50%);
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --border-card: #0f172a;
+      --text-main: #0f172a;
+      --text-sub: #0369a1;
+      --accent-primary: #0284c7;
+      --accent-secondary: #e11d48;
+      --ink-win: #059669;
+      --ink-lose: #e11d48;
+      --btn-bg: #0f172a;
+      --btn-text: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      background-color: var(--bg-body);
+      background-image: var(--bg-pattern);
+      background-attachment: fixed;
+      color: var(--text-main);
+      padding: 20px;
+      margin: 0;
+      line-height: 1.6;
+      transition: background-color 0.25s, color 0.25s;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1240px; margin: 0 auto; }
+
+    /* ヘッダー */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 22px;
+      padding: 16px 22px;
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      font-family: "Chakra Petch", sans-serif;
+      font-style: italic;
+      font-weight: 700;
+      background: var(--accent-primary);
+      color: var(--bg-body);
+      padding: 5px 14px;
+      border-radius: 8px;
+      font-size: 16px;
+      letter-spacing: 0.05em;
+      transform: skewX(-10deg);
+    }
+
+    h1 {
+      font-size: 21px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text-main);
+      letter-spacing: 0.03em;
+    }
+
+    .theme-switcher {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid var(--border-card);
+    }
+
+    .theme-btn {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid transparent;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .theme-btn.active {
+      background: var(--accent-primary);
+      color: var(--bg-body);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* カード共通 */
+    .card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 16px 0;
+      color: var(--accent-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 22px;
+      background: var(--accent-secondary);
+      border-radius: 4px;
+      transform: skewX(-12deg);
+    }
+
+    input[type="password"], input[type="text"], select {
+      background-color: var(--bg-panel);
+      color: var(--text-main);
+      border: 2px solid var(--border-card);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-primary);
+    }
+
+    button.action-btn {
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      letter-spacing: 0.03em;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    button.action-btn:hover { transform: translateY(-1px); opacity: 0.92; }
+    button.action-btn:active { transform: translateY(1px); }
+
+    button.sub-btn {
+      background-color: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border-card);
+      font-family: inherit;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button.sub-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+
+    button.danger {
+      background-color: #e11d48;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* アップロードエリア */
+    .upload-box {
+      border: 3px dashed var(--accent-primary);
+      border-radius: 14px;
+      padding: 28px 16px;
+      text-align: center;
+      background-color: var(--bg-panel);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--accent-primary);
+      transition: all 0.2s ease;
+    }
+
+    .upload-box:hover, .upload-box.dragover {
+      background-color: rgba(56, 189, 248, 0.12);
+      transform: scale(1.005);
+      border-color: var(--accent-secondary);
+      color: var(--accent-secondary);
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 11px 15px;
+      background-color: var(--bg-panel);
+      border-left: 5px solid var(--accent-secondary);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 6px;
+    }
+
+    /* KPIサマリー */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 768px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-box {
+      background-color: var(--bg-panel);
+      border: 2px solid var(--border-card);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-box::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+    }
+
+    .kpi-label { font-size: 13px; color: var(--text-sub); font-weight: 700; margin-bottom: 4px; }
+    .kpi-value {
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+    .kpi-sub { font-size: 13px; color: var(--ink-win); font-weight: 700; margin-top: 4px; }
+
+    /* 分析グリッド */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .sub-panel {
+      background-color: var(--bg-panel);
+      border: 2px solid var(--border-card);
+      border-radius: 12px;
+      padding: 16px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .panel-header {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border-card);
+      padding: 9px 8px;
+      text-align: left;
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    th {
+      color: var(--text-sub);
+      position: sticky;
+      top: 0;
+      background-color: var(--bg-panel);
+      z-index: 1;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .win-high { color: var(--ink-win); font-family: "Chakra Petch", sans-serif; font-size: 15px; font-weight: 700; }
+    .win-low { color: var(--ink-lose); font-family: "Chakra Petch", sans-serif; font-size: 15px; font-weight: 700; }
+
+    /* 勝率ゲージバー */
+    .rate-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    [data-theme="order"] .rate-bar-bg { background: rgba(15, 23, 42, 0.14); }
+
+    .rate-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    /* 編集フォーム行 */
+    .player-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .player-edit-row.is-self {
+      border: 2px solid var(--accent-secondary);
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.2);
+    }
+
+    /* 味方＝青・敵＝黄色（全テーマ共通でくっきり見やすく） */
+    .badge-ally {
+      display: inline-block;
+      background-color: #2563eb;
+      color: #ffffff;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .badge-enemy {
+      display: inline-block;
+      background-color: #facc15;
+      color: #090d16;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-learned {
+      background: var(--ink-win);
+      color: #042f2e;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .weapon-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-primary);
+      background-color: #0f172a;
+      object-fit: cover;
+    }
+
+    /* 絞り込みバー */
+    .filter-bar {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      background-color: var(--bg-panel);
+      padding: 13px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border-card);
+    }
+
+    /* イカリング3風 バトル履歴カード（最新50試合） */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .match-card {
+      background-color: var(--bg-panel);
+      border: 2px solid var(--border-card);
+      border-left-width: 8px;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 185px 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .match-card { grid-template-columns: 1fr; }
+    }
+
+    .match-card.win { border-left-color: var(--ink-win); }
+    .match-card.lose { border-left-color: var(--ink-lose); }
+    .match-card.draw { border-left-color: var(--accent-secondary); }
+
+    .match-result-tag {
+      font-family: "Chakra Petch", sans-serif;
+      font-style: italic;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .match-card.win .match-result-tag { color: var(--ink-win); }
+    .match-card.lose .match-result-tag { color: var(--ink-lose); }
+
+    .team-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .weapon-chip {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+    .weapon-chip.ally-chip {
+      border-color: rgba(37, 99, 235, 0.55);
+    }
+    .weapon-chip.enemy-chip {
+      border-color: rgba(250, 204, 21, 0.55);
+    }
+    .weapon-chip.self {
+      border: 2px solid #38bdf8;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo-area">
+        <span class="logo-badge">SPLA3 X-STATS</span>
+        <h1>戦績・ブキ相性分析ダッシュボード</h1>
+      </div>
+
+      <div class="toolbar">
+        <!-- テーマ切替ボタン -->
+        <div class="theme-switcher" title="画面のデザインテーマを切り替え">
+          <button class="theme-btn active" data-set-theme="xmatch" onclick="setTheme('xmatch')">Xマッチ</button>
+          <button class="theme-btn" data-set-theme="bankara" onclick="setTheme('bankara')">バンカラ</button>
+          <button class="theme-btn" data-set-theme="order" onclick="setTheme('order')">サイド・オーダー</button>
+        </div>
+
+        <span style="font-size: 13px; font-weight: 700; color: var(--text-sub);">学習アイコン: <strong id="learnedCount">0</strong>種</span>
+        <button class="sub-btn" onclick="exportBackup()">バックアップ保存</button>
+        <button class="sub-btn" onclick="document.getElementById('importInput').click()">復元</button>
+        <input type="file" id="importInput" accept=".json" style="display:none" onchange="importBackup(event)">
+      </div>
+    </header>
+
+    <!-- 1. APIキー設定 -->
+    <details class="card" id="apiDetails" style="padding: 16px 22px;">
+      <summary style="cursor: pointer; font-weight: 700; color: var(--accent-primary); font-size: 15px;">
+        1. Gemini APIキー設定（<span id="keyStatus" style="color: var(--ink-win);">未設定</span>）※クリックで開閉
+      </summary>
+      <div class="toolbar" style="margin-top: 14px;">
+        <input type="password" id="apiKeyInput" placeholder="AIza... で始まるAPIキーを貼り付け" style="width: 340px;">
+        <button class="action-btn" onclick="saveApiKey()">キーを保存</button>
+        <button class="danger" onclick="resetLearnedWeapons()">アイコン学習リセット</button>
+      </div>
+    </details>
+
+    <!-- 2. スクショアップロード＆AI解析 -->
+    <div class="card">
+      <div class="section-title">2. リザルト登録（クリックまたは画像をドラッグ＆ドロップ）</div>
+      <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        スクリーンショットを選択（1枚または2枚） / ここに画像をドロップ
+        <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+      </div>
+      <div id="statusBox" class="status">待機中：スクショを入れると自動で読み取り＆単独キル計算を行います。</div>
+
+      <!-- 解析結果の確認・修正フォーム -->
+      <div id="reviewArea" style="display:none; margin-top: 20px; padding-top: 18px; border-top: 2px dashed var(--border-card);">
+        <div class="section-title">3. 読み取り結果の確認・修正（保存時にブキアイコンも学習）</div>
+        <div class="toolbar" style="margin-bottom: 14px;">
+          <label style="font-size:14px; font-weight:700;">勝敗：
+            <select id="editResult">
+              <option value="WIN">WIN（勝ち）</option>
+              <option value="LOSE">LOSE（負け）</option>
+              <option value="DRAW">DRAW（無効試合）</option>
+            </select>
+          </label>
+          <label style="font-size:14px; font-weight:700;">ルール：
+            <select id="editRule">
+              <option value="ガチエリア">ガチエリア</option>
+              <option value="ガチヤグラ">ガチヤグラ</option>
+              <option value="ガチホコバトル">ガチホコバトル</option>
+              <option value="ガチアサリ">ガチアサリ</option>
+            </select>
+          </label>
+          <label style="font-size:14px; font-weight:700;">ステージ：
+            <input type="text" id="editStage" style="width: 190px;">
+          </label>
+          <label style="font-size:14px; font-weight:700;">Xパワー（任意）：
+            <input type="text" id="editXp" placeholder="例: 2150.5" style="width: 120px;">
+          </label>
+        </div>
+
+        <div id="editPlayersList"></div>
+
+        <div style="margin-top: 16px; text-align: right;">
+          <button class="action-btn" onclick="saveCurrentMatch()" style="padding: 12px 26px; font-size: 16px;">この戦績を保存する（ブキも同時学習）</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 分析ダッシュボード -->
+    <div class="card">
+      <div class="section-title">4. 戦績・ブキ相性アナリティクス</div>
+
+      <!-- 絞り込みフィルター -->
+      <div class="filter-bar">
+        <strong style="color: var(--accent-secondary); font-size: 14px;">フィルター：</strong>
+        <label style="font-size: 14px; font-weight: 700;">ルール：
+          <select id="filterRule" onchange="renderAnalytics()">
+            <option value="ALL">すべてのルール</option>
+            <option value="ガチエリア">ガチエリア</option>
+            <option value="ガチヤグラ">ガチヤグラ</option>
+            <option value="ガチホコバトル">ガチホコバトル</option>
+            <option value="ガチアサリ">ガチアサリ</option>
+          </select>
+        </label>
+        <label style="font-size: 14px; font-weight: 700;">自分のブキ：
+          <select id="filterMyWeapon" onchange="renderAnalytics()">
+            <option value="ALL">すべての使用ブキ</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- KPIサマリー -->
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">WIN RATE / 勝率</div>
+          <div class="kpi-value" id="kpiWinRate">0.0%</div>
+          <div class="kpi-sub" id="kpiRecord">0勝 0敗（計0試合）</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">AVG SOLO K / D</div>
+          <div class="kpi-value" id="kpiKD">0.0 / 0.0</div>
+          <div class="kpi-sub" id="kpiAssist">平均アシスト: 0.0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">SOLO K/D RATIO</div>
+          <div class="kpi-value" id="kpiRatio">0.00</div>
+          <div class="kpi-sub" id="kpiSpecial">平均SP: 0.0回</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">AVG PAINT / X POWER</div>
+          <div class="kpi-value" id="kpiPaint">0p</div>
+          <div class="kpi-sub" id="kpiXp">最新Xパワー: -</div>
+        </div>
+      </div>
+
+      <!-- 上段2テーブル：自分のブキ別 & ステージ別 -->
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-header" style="color: var(--ink-win);">■ 自分の使用ブキ別 成績</div>
+          <table id="myWeaponTable">
+            <thead><tr><th>使用ブキ</th><th>試合</th><th>勝敗</th><th>勝率</th><th>平均K/D</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-header" style="color: var(--ink-win);">■ ステージ別 勝率ランキング</div>
+          <table id="stageTable">
+            <thead><tr><th>ステージ</th><th>試合</th><th>勝敗</th><th>勝率</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 下段2テーブル：味方ブキ別TOP10 & 敵ブキ別TOP10 -->
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-header" style="color: #60a5fa;">■ 味方に来たブキ別 勝率（TOP10）</div>
+          <table id="allyWeaponTable">
+            <thead><tr><th>味方ブキ</th><th>回数</th><th>勝敗</th><th>勝率</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-header" style="color: #facc15;">■ 敵に来たブキ別 勝率（苦手TOP10）</div>
+          <table id="enemyWeaponTable">
+            <thead><tr><th>敵ブキ</th><th>回数</th><th>勝敗</th><th>勝率</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- イカリング3風 バトル履歴カード（最新50試合） -->
+      <div style="margin-top: 24px;">
+        <div class="panel-header" style="color: var(--accent-secondary);">■ バトル履歴（最新50試合 / Kは単独キル）</div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="weaponCandidates"></datalist>
+
+  <script>
+    const API_KEY_STORAGE = 'spla3_gemini_api_key';
+    const MATCHES_STORAGE = 'spla3_saved_matches_v1';
+    const WEAPON_DICT_STORAGE = 'spla3_learned_weapons_v2';
+    const THEME_STORAGE = 'spla3_ui_theme_v1';
+
+    let savedMatches = JSON.parse(localStorage.getItem(MATCHES_STORAGE) || '[]');
+    let learnedWeapons = JSON.parse(localStorage.getItem(WEAPON_DICT_STORAGE) || '{}');
+    let draftMatch = null;
+    let currentIconSignatures = [];
+
+    function setTheme(themeName) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      localStorage.setItem(THEME_STORAGE, themeName);
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-set-theme') === themeName);
+      });
+    }
+    const savedTheme = localStorage.getItem(THEME_STORAGE) || 'xmatch';
+    setTheme(savedTheme);
+
+    const ALL_WEAPONS = [
+      'わかばシューター', 'もみじシューター',
+      'スプラシューター', 'スプラシューターコラボ', 'スプラシューター煌',
+      'ヒーローシューター レプリカ', 'オーダーシューター レプリカ', 'オクタシューター レプリカ', 'PETシューター レプリカ',
+      'プロモデラーMG', 'プロモデラーRG', 'プロモデラー彩',
+      'N-ZAP85', 'N-ZAP89',
+      'スペースシューター', 'スペースシューターコラボ',
+      'ボールドマーカー', 'ボールドマーカーネオ',
+      'プライムシューター', 'プライムシューターコラボ', 'プライムシューターFRZN',
+      '.52ガロン', '.52ガロンデコ',
+      '.96ガロン', '.96ガロンデコ', '.96ガロン爪',
+      'ジェットスイーパー', 'ジェットスイーパーカスタム', 'ジェットスイーパーCOBR',
+      'シャープマーカー', 'シャープマーカーネオ', 'シャープマーカーGECK',
+      'L3リールガン', 'L3リールガンD', 'L3リールガン箔',
+      'H3リールガン', 'H3リールガンD', 'H3リールガンSNAK',
+      'ボトルガイザー', 'ボトルガイザーフォイル',
+      'スプラローラー', 'スプラローラーコラボ', 'オーダーローラー レプリカ',
+      'カーボンローラー', 'カーボンローラーデコ', 'カーボンローラーANGL',
+      'ダイナモローラー', 'ダイナモローラーテスラ', 'ダイナモローラー冥',
+      'ヴァリアブルローラー',
+      'ワイドローラー', 'ワイドローラーコラボ', 'ワイドローラー惑',
+      'スプラチャージャー', 'スプラチャージャーコラボ', 'スプラチャージャーFRST', 'オーダーチャージャー レプリカ',
+      'スプラスコープ', 'スプラスコープコラボ', 'スプラスコープFRST',
+      'リッター4K', 'リッター4Kカスタム',
+      '4Kスコープ', '4Kスコープカスタム',
+      'スクイックリンα', 'スクイックリンβ',
+      '14式竹筒銃・甲', '14式竹筒銃・乙',
+      'ソイチューバー', 'ソイチューバーカスタム',
+      'R-PEN/5H', 'R-PEN/5B',
+      'バケットスロッシャー', 'バケットスロッシャーデコ', 'オーダースロッシャー レプリカ',
+      'ヒッセン', 'ヒッセン・ヒュー', 'ヒッセンASH',
+      'スクリュースロッシャー', 'スクリュースロッシャーネオ',
+      'オーバーフロッシャー', 'オーバーフロッシャーデコ',
+      'エクスプロッシャー', 'エクスプロッシャーカスタム',
+      'モップリン', 'モップリンD', 'モップリン角',
+      'バレルスピナー', 'バレルスピナーデコ', 'オーダースピナー レプリカ',
+      'スプラスピナー', 'スプラスピナーコラボ', 'スプラスピナーPYTN',
+      'ハイドラント', 'ハイドラントカスタム', 'ハイドラント圧',
+      'クーゲルシュライバー', 'クーゲルシュライバー・ヒュー',
+      'ノーチラス47', 'ノーチラス79',
+      'イグザミナー', 'イグザミナー・ヒュー',
+      'スプラマニューバー', 'スプラマニューバーコラボ', 'スプラマニューバー耀', 'オーダーマニューバー レプリカ',
+      'スパッタリー', 'スパッタリー・ヒュー', 'スパッタリーOWL',
+      'デュアルスイーパー', 'デュアルスイーパーカスタム', 'デュアルスイーパー蹄',
+      'クアッドホッパーブラック', 'クアッドホッパーホワイト',
+      'ケルビン525', 'ケルビン525デコ',
+      'ガエンFF', 'ガエンFFカスタム',
+      'パラシェルター', 'パラシェルターソレーラ', 'オーダーシェルター レプリカ',
+      'キャンピングシェルター', 'キャンピングシェルターソレーラ', 'キャンピングシェルターCREM',
+      'スパイガジェット', 'スパイガジェットソレーラ', 'スパイガジェット繚',
+      '24式張替傘・甲', '24式張替傘・乙',
+      'ホットブラスター', 'ホットブラスターカスタム', 'ホットブラスター艶',
+      'ノヴァブラスター', 'ノヴァブラスターネオ', 'オーダーブラスター レプリカ',
+      'ロングブラスター', 'ロングブラスターカスタム',
+      'クラッシュブラスター', 'クラッシュブラスターネオ',
+      'ラピッドブラスター', 'ラピッドブラスターデコ',
+      'Rブラスターエリート', 'Rブラスターエリートデコ', 'RブラスターエリートWNTR',
+      'S-BLAST92', 'S-BLAST91',
+      'パブロ', 'パブロ・ヒュー',
+      'ホクサイ', 'ホクサイ・ヒュー', 'ホクサイ彗', 'オーダーブラシ レプリカ',
+      'フィンセント', 'フィンセント・ヒュー', 'フィンセントBRNZ',
+      'トライストリンガー', 'トライストリンガーコラボ', 'トライストリンガー燈', 'オーダーストリンガー レプリカ',
+      'LACT-450', 'LACT-450デコ', 'LACT-450MILK',
+      'フルイドV', 'フルイドVカスタム',
+      'ドライブワイパー', 'ドライブワイパーデコ', 'ドライブワイパーRUST', 'オーダーワイパー レプリカ',
+      'ジムワイパー', 'ジムワイパー・ヒュー', 'ジムワイパー封',
+      'デンタルワイパーミント', 'デンタルワイパースミ'
+    ];
+
+    const datalist = document.getElementById('weaponCandidates');
+    ALL_WEAPONS.forEach(w => {
+      const opt = document.createElement('option');
+      opt.value = w;
+      datalist.appendChild(opt);
+    });
+
+    const storedKey = localStorage.getItem(API_KEY_STORAGE) || '';
+    if (storedKey) {
+      document.getElementById('apiKeyInput').value = storedKey;
+      document.getElementById('keyStatus').textContent = '設定済み';
+    } else {
+      document.getElementById('apiDetails').open = true;
+    }
+    updateLearnedCount();
+    updateMyWeaponFilterOptions();
+    renderAnalytics();
+
+    function updateLearnedCount() {
+      document.getElementById('learnedCount').textContent = Object.keys(learnedWeapons).length;
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (!val) return;
+      localStorage.setItem(API_KEY_STORAGE, val);
+      document.getElementById('keyStatus').textContent = '設定済み';
+      document.getElementById('apiDetails').open = false;
+    }
+
+    function resetLearnedWeapons() {
+      if (!confirm('学習済みのブキアイコン辞書をリセットしますか？（戦績履歴は消えません）')) return;
+      learnedWeapons = {};
+      localStorage.removeItem(WEAPON_DICT_STORAGE);
+      updateLearnedCount();
+      alert('学習データをリセットしました。');
+    }
+
+    function exportBackup() {
+      const payload = {
+        exported_at: new Date().toISOString(),
+        matches: savedMatches,
+        learnedWeapons: learnedWeapons
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `spla3_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.matches)) {
+            savedMatches = data.matches;
+            localStorage.setItem(MATCHES_STORAGE, JSON.stringify(savedMatches));
+          }
+          if (data.learnedWeapons && typeof data.learnedWeapons === 'object') {
+            learnedWeapons = { ...learnedWeapons, ...data.learnedWeapons };
+            localStorage.setItem(WEAPON_DICT_STORAGE, JSON.stringify(learnedWeapons));
+          }
+          updateLearnedCount();
+          updateMyWeaponFilterOptions();
+          renderAnalytics();
+          alert(`バックアップから ${savedMatches.length} 試合のデータを復元しました！`);
+        } catch (err) {
+          alert('バックアップファイルの読み込みに失敗しました: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')).slice(0, 2);
+      if (files.length > 0) processUploadedFiles(files);
+    });
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files).slice(0, 2);
+      if (files.length > 0) processUploadedFiles(files);
+      e.target.value = '';
+    });
+
+    async function processUploadedFiles(files) {
+      const apiKey = localStorage.getItem(API_KEY_STORAGE);
+      if (!apiKey) {
+        document.getElementById('apiDetails').open = true;
+        alert('先に「1. Gemini APIキー設定」を開いてAPIキーを保存してください。');
+        return;
+      }
+
+      const statusBox = document.getElementById('statusBox');
+      statusBox.textContent = `画像（${files.length}枚）を解析中...`;
+
+      try {
+        const rawIcons = await extractPlayerIconsFromImage(files[0]);
+        const imageParts = await Promise.all(files.map(fileToGenerativePart));
+        const parsed = await callGeminiVisionWithFallback(apiKey, imageParts, statusBox);
+
+        const orderedIcons = (parsed.result === 'LOSE' && rawIcons.length === 8)
+          ? [...rawIcons.slice(4, 8), ...rawIcons.slice(0, 4)]
+          : rawIcons;
+
+        currentIconSignatures = orderedIcons;
+
+        const allPlayers = [...(parsed.allies || []), ...(parsed.enemies || [])];
+        allPlayers.forEach((p, idx) => {
+          if (orderedIcons[idx]) {
+            const learnedName = matchLearnedWeapon(orderedIcons[idx].sig);
+            if (learnedName) {
+              p.weapon = learnedName;
+              p._learned = true;
+            }
+          }
+        });
+
+        draftMatch = parsed;
+        openReviewForm(parsed, orderedIcons);
+        statusBox.textContent = '解析成功！ブキ名を確認・修正して「この戦績を保存する」を押してください。';
+      } catch (err) {
+        console.error(err);
+        statusBox.textContent = 'エラーが発生しました: ' + err.message;
+      }
+    }
+
+    function extractPlayerIconsFromImage(file) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const results = [];
+          const centerYList = [
+            0.2865, 0.3533, 0.4201, 0.4869,
+            0.6065, 0.6733, 0.7401, 0.8069
+          ];
+          const baseCenterX = img.width * 0.0975;
+          const iconSize = img.width * 0.084;
+
+          const fullCanvas = document.createElement('canvas');
+          fullCanvas.width = img.width;
+          fullCanvas.height = img.height;
+          const fullCtx = fullCanvas.getContext('2d');
+          fullCtx.drawImage(img, 0, 0);
+
+          for (let i = 0; i < 8; i++) {
+            const approxCy = img.height * centerYList[i];
+            const searchRadius = Math.round(iconSize * 0.65);
+            const sx0 = Math.max(0, Math.round(baseCenterX - searchRadius));
+            const sy0 = Math.max(0, Math.round(approxCy - searchRadius));
+            const sw = Math.min(img.width - sx0, searchRadius * 2);
+            const sh = Math.min(img.height - sy0, searchRadius * 2);
+
+            const patch = fullCtx.getImageData(sx0, sy0, sw, sh).data;
+            let sumX = 0, sumY = 0, count = 0;
+
+            for (let py = 0; py < sh; py++) {
+              for (let px = 0; px < sw; px++) {
+                const idx = (py * sw + px) * 4;
+                const r = patch[idx], g = patch[idx + 1], b = patch[idx + 2];
+                if (r < 34 && g < 36 && b < 42) {
+                  sumX += px;
+                  sumY += py;
+                  count++;
+                }
+              }
+            }
+
+            const finalCx = count > 50 ? (sx0 + sumX / count) : baseCenterX;
+            const finalCy = count > 50 ? (sy0 + sumY / count) : approxCy;
+
+            const cropX = finalCx - iconSize / 2;
+            const cropY = finalCy - iconSize / 2;
+
+            const c = document.createElement('canvas');
+            c.width = 40;
+            c.height = 40;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, cropX, cropY, iconSize, iconSize, 0, 0, 40, 40);
+
+            const small = document.createElement('canvas');
+            small.width = 16;
+            small.height = 16;
+            const sCtx = small.getContext('2d');
+            sCtx.drawImage(c, 0, 0, 16, 16);
+            const data = sCtx.getImageData(0, 0, 16, 16).data;
+            const sig = [];
+            for (let j = 0; j < data.length; j += 4) {
+              sig.push(data[j], data[j + 1], data[j + 2]);
+            }
+
+            results.push({ dataUrl: c.toDataURL(), sig });
+          }
+          resolve(results);
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    function matchLearnedWeapon(sig) {
+      const names = Object.keys(learnedWeapons);
+      if (names.length === 0) return null;
+
+      let bestName = null;
+      let minDiff = Infinity;
+
+      for (const name of names) {
+        const target = learnedWeapons[name];
+        let diff = 0;
+        for (let i = 0; i < sig.length; i++) {
+          diff += Math.abs(sig[i] - target[i]);
+        }
+        const avgDiff = diff / sig.length;
+        if (avgDiff < minDiff) {
+          minDiff = avgDiff;
+          bestName = name;
+        }
+      }
+      return minDiff <= 20 ? bestName : null;
+    }
+
+    function fileToGenerativePart(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64Data = reader.result.split(',')[1];
+          resolve({
+            inline_data: {
+              mime_type: file.type,
+              data: base64Data
+            }
+          });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function callGeminiVisionWithFallback(apiKey, imageParts, statusBox) {
+      const models = [
+        'gemini-3.5-flash-lite',
+        'gemini-3.5-flash',
+        'gemini-3.6-flash',
+        'gemini-3.8-flash'
+      ];
+
+      const playerSchema = {
+        type: 'OBJECT',
+        properties: {
+          is_self: { type: 'BOOLEAN' },
+          player_name: { type: 'STRING' },
+          weapon: { type: 'STRING', enum: ALL_WEAPONS },
+          kills_total: { type: 'INTEGER' },
+          assists: { type: 'INTEGER' },
+          deaths: { type: 'INTEGER' },
+          specials: { type: 'INTEGER' },
+          paint_point: { type: 'INTEGER' }
+        },
+        required: ['is_self', 'player_name', 'weapon', 'kills_total', 'assists', 'deaths', 'specials', 'paint_point']
+      };
+
+      const responseSchema = {
+        type: 'OBJECT',
+        properties: {
+          rule: { type: 'STRING', enum: ['ガチエリア', 'ガチヤグラ', 'ガチホコバトル', 'ガチアサリ'] },
+          stage: { type: 'STRING' },
+          result: { type: 'STRING', enum: ['WIN', 'LOSE', 'DRAW'] },
+          x_power: { type: 'NUMBER', nullable: true },
+          allies: { type: 'ARRAY', items: playerSchema },
+          enemies: { type: 'ARRAY', items: playerSchema }
+        },
+        required: ['rule', 'stage', 'result', 'allies', 'enemies']
+      };
+
+      const prompt = `あなたは『スプラトゥーン3（イカリング3）』のバトルリザルト画面から戦績データを抽出するアシスタントです。
+画像から指定されたJSONスキーマに従ってデータを抽出してください。
+
+【ルール】
+1. 2枚の画像がある場合は1試合の続きとして統合し、重複プレイヤーは1人分にまとめる。
+2. 勝ち試合（WIN）のときは上段が味方（allies）・下段が敵（enemies）、負け試合（LOSE）のときは下段が味方（allies）・上段が敵（enemies）になる。必ず黄色い矢印アイコンがついているプレイヤーがいるチームを allies とすること。
+3. 黄色い矢印アイコンがついている1人を is_self: true にし、他は false にする。
+4. キル表記「x6 <2>」は kills_total: 6, assists: 2 とする（カッコなしは assists: 0）。
+5. 左端のメインウェポンアイコンの形・色と、右端のスペシャルウェポンアイコンの組み合わせを照合し、最も一致する実在ブキ名をリストから選択する。
+6. Xパワーが見えない・計測中の場合は null とする。`;
+
+      let lastError = null;
+      for (let i = 0; i < models.length; i++) {
+        const model = models[i];
+        statusBox.textContent = `解析中（使用モデル: ${model}）...`;
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{ text: prompt }, ...imageParts]
+            }],
+            generationConfig: {
+              response_mime_type: 'application/json',
+              response_schema: responseSchema,
+              temperature: 0.1
+            }
+          })
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+          const rawText = data.candidates[0].content.parts[0].text;
+          return JSON.parse(rawText);
+        }
+
+        lastError = new Error(data.error?.message || 'APIリクエストに失敗しました');
+        if (response.status === 503 || response.status === 404 || response.status === 429) {
+          await new Promise(r => setTimeout(r, 1200));
+          continue;
+        }
+        throw lastError;
+      }
+      throw lastError;
+    }
+
+    function openReviewForm(match, orderedIcons) {
+      document.getElementById('reviewArea').style.display = 'block';
+      document.getElementById('editResult').value = match.result || 'WIN';
+      document.getElementById('editRule').value = match.rule || 'ガチエリア';
+      document.getElementById('editStage').value = match.stage || '';
+      document.getElementById('editXp').value = match.x_power ?? '';
+
+      const container = document.getElementById('editPlayersList');
+      container.innerHTML = '';
+
+      const allPlayers = [
+        ...(match.allies || []).map((p, idx) => ({ ...p, team: 'ally', idx })),
+        ...(match.enemies || []).map((p, idx) => ({ ...p, team: 'enemy', idx }))
+      ];
+
+      allPlayers.forEach((p, i) => {
+        const totalK = parseInt(p.kills_total, 10) || 0;
+        const assists = parseInt(p.assists, 10) || 0;
+        const soloKills = Math.max(0, totalK - assists);
+
+        const thumbHtml = orderedIcons[i]
+          ? `<img src="${orderedIcons[i].dataUrl}" class="weapon-thumb" alt="icon">`
+          : '';
+        const learnedTag = p._learned ? `<span class="badge-learned">学習済</span>` : '';
+
+        const row = document.createElement('div');
+        row.className = 'player-edit-row' + (p.is_self ? ' is-self' : '');
+        row.innerHTML = `
+          <span class="${p.team === 'ally' ? 'badge-ally' : 'badge-enemy'}">${p.team === 'ally' ? '味方' : '敵'}</span>
+          ${thumbHtml}
+          <label style="font-size:13px; font-weight:700;"><input type="checkbox" data-field="is_self" ${p.is_self ? 'checked' : ''}> 自分</label>
+          <input type="text" list="weaponCandidates" data-field="weapon" value="${p.weapon || ''}" placeholder="ブキ名" style="width:210px;">
+          ${learnedTag}
+          <span style="font-size:14px; font-weight:700;" title="合計${totalK} - アシスト${assists}">単独K:<input type="text" data-field="kills" value="${soloKills}" style="width:40px; padding:5px; text-align:center;"></span>
+          <span style="font-size:14px; font-weight:700;">A:<input type="text" data-field="assists" value="${assists}" style="width:40px; padding:5px; text-align:center;"></span>
+          <span style="font-size:14px; font-weight:700;">D:<input type="text" data-field="deaths" value="${p.deaths ?? 0}" style="width:40px; padding:5px; text-align:center;"></span>
+          <span style="font-size:14px; font-weight:700;">SP:<input type="text" data-field="specials" value="${p.specials ?? 0}" style="width:40px; padding:5px; text-align:center;"></span>
+          <span style="font-size:13px; font-weight:700; color:var(--text-sub);">(${p.player_name || ''})</span>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function saveCurrentMatch() {
+      if (!draftMatch) return;
+
+      const rows = document.querySelectorAll('#editPlayersList .player-edit-row');
+      const allies = [];
+      const enemies = [];
+
+      rows.forEach((row, i) => {
+        const isAlly = i < (draftMatch.allies?.length || 4);
+        const orig = isAlly ? draftMatch.allies[i] : draftMatch.enemies[i - (draftMatch.allies?.length || 4)];
+
+        const weaponName = row.querySelector('[data-field="weapon"]').value.trim();
+        const soloKills = parseInt(row.querySelector('[data-field="kills"]').value, 10) || 0;
+        const assists = parseInt(row.querySelector('[data-field="assists"]').value, 10) || 0;
+
+        if (weaponName && currentIconSignatures[i]) {
+          learnedWeapons[weaponName] = currentIconSignatures[i].sig;
+        }
+
+        const updatedPlayer = {
+          player_name: orig?.player_name || '',
+          is_self: row.querySelector('[data-field="is_self"]').checked,
+          weapon: weaponName,
+          kills: soloKills,
+          kills_total: soloKills + assists,
+          assists: assists,
+          deaths: parseInt(row.querySelector('[data-field="deaths"]').value, 10) || 0,
+          specials: parseInt(row.querySelector('[data-field="specials"]').value, 10) || 0,
+          paint_point: orig?.paint_point || 0
+        };
+
+        if (isAlly) allies.push(updatedPlayer);
+        else enemies.push(updatedPlayer);
+      });
+
+      localStorage.setItem(WEAPON_DICT_STORAGE, JSON.stringify(learnedWeapons));
+      updateLearnedCount();
+
+      const xpVal = document.getElementById('editXp').value.trim();
+      const record = {
+        id: Date.now(),
+        created_at: new Date().toLocaleString('ja-JP'),
+        result: document.getElementById('editResult').value,
+        rule: document.getElementById('editRule').value,
+        stage: document.getElementById('editStage').value.trim(),
+        x_power: xpVal ? parseFloat(xpVal) : null,
+        allies,
+        enemies
+      };
+
+      savedMatches.unshift(record);
+      localStorage.setItem(MATCHES_STORAGE, JSON.stringify(savedMatches));
+
+      document.getElementById('reviewArea').style.display = 'none';
+      document.getElementById('statusBox').textContent = '戦績の保存とブキアイコンの学習が完了しました！';
+      updateMyWeaponFilterOptions();
+      renderAnalytics();
+    }
+
+    function deleteMatch(id) {
+      if (!confirm('この試合データを削除しますか？')) return;
+      savedMatches = savedMatches.filter(m => m.id !== id);
+      localStorage.setItem(MATCHES_STORAGE, JSON.stringify(savedMatches));
+      updateMyWeaponFilterOptions();
+      renderAnalytics();
+    }
+
+    function updateMyWeaponFilterOptions() {
+      const select = document.getElementById('filterMyWeapon');
+      const currentVal = select.value;
+      const myWeapons = new Set();
+
+      savedMatches.forEach(m => {
+        const selfP = (m.allies || []).find(p => p.is_self);
+        if (selfP && selfP.weapon) myWeapons.add(selfP.weapon);
+      });
+
+      select.innerHTML = '<option value="ALL">すべての使用ブキ</option>';
+      Array.from(myWeapons).sort().forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w;
+        opt.textContent = w;
+        select.appendChild(opt);
+      });
+
+      if (Array.from(myWeapons).includes(currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function getSoloKills(player) {
+      if (!player) return 0;
+      return player.kills !== undefined
+        ? player.kills
+        : Math.max(0, (player.kills_total ?? 0) - (player.assists ?? 0));
+    }
+
+    function renderRateCell(rate) {
+      const cls = rate >= 50 ? 'win-high' : 'win-low';
+      const barColor = rate >= 50 ? 'var(--ink-win)' : 'var(--ink-lose)';
+      return `
+        <td>
+          <span class="${cls}">${rate.toFixed(1)}%</span>
+          <div class="rate-bar-bg">
+            <div class="rate-bar-fill" style="width: ${Math.min(100, Math.max(0, rate))}%; background: ${barColor};"></div>
+          </div>
+        </td>
+      `;
+    }
+
+    function renderAnalytics() {
+      const ruleFilter = document.getElementById('filterRule').value;
+      const myWeaponFilter = document.getElementById('filterMyWeapon').value;
+
+      const filteredAll = savedMatches.filter(m => {
+        if (ruleFilter !== 'ALL' && m.rule !== ruleFilter) return false;
+        const selfP = (m.allies || []).find(p => p.is_self) || m.allies?.[0];
+        if (myWeaponFilter !== 'ALL' && selfP?.weapon !== myWeaponFilter) return false;
+        return true;
+      });
+
+      const validMatches = filteredAll.filter(m => m.result === 'WIN' || m.result === 'LOSE');
+      const wins = validMatches.filter(m => m.result === 'WIN').length;
+      const losses = validMatches.filter(m => m.result === 'LOSE').length;
+      const winRate = validMatches.length > 0 ? ((wins / validMatches.length) * 100).toFixed(1) : '0.0';
+
+      let sumK = 0, sumA = 0, sumD = 0, sumSP = 0, sumPaint = 0, statCount = 0;
+      let latestXp = null;
+
+      filteredAll.forEach(m => {
+        if (latestXp === null && m.x_power) latestXp = m.x_power;
+        const selfP = (m.allies || []).find(p => p.is_self) || m.allies?.[0];
+        if (selfP) {
+          sumK += getSoloKills(selfP);
+          sumA += (selfP.assists ?? 0);
+          sumD += (selfP.deaths ?? 0);
+          sumSP += (selfP.specials ?? 0);
+          sumPaint += (selfP.paint_point ?? 0);
+          statCount++;
+        }
+      });
+
+      const avgK = statCount > 0 ? (sumK / statCount).toFixed(1) : '0.0';
+      const avgD = statCount > 0 ? (sumD / statCount).toFixed(1) : '0.0';
+      const avgA = statCount > 0 ? (sumA / statCount).toFixed(1) : '0.0';
+      const avgSP = statCount > 0 ? (sumSP / statCount).toFixed(1) : '0.0';
+      const avgPaint = statCount > 0 ? Math.round(sumPaint / statCount) : 0;
+      const kdRatio = sumD > 0 ? (sumK / sumD).toFixed(2) : sumK.toFixed(2);
+
+      document.getElementById('kpiWinRate').textContent = `${winRate}%`;
+      document.getElementById('kpiRecord').textContent = `${wins}勝 ${losses}敗（計${validMatches.length}試合）`;
+      document.getElementById('kpiKD').textContent = `${avgK} / ${avgD}`;
+      document.getElementById('kpiAssist').textContent = `平均アシスト: ${avgA}`;
+      document.getElementById('kpiRatio').textContent = kdRatio;
+      document.getElementById('kpiSpecial').textContent = `平均SP: ${avgSP}回`;
+      document.getElementById('kpiPaint').textContent = `${avgPaint}p`;
+      document.getElementById('kpiXp').textContent = `最新Xパワー: ${latestXp ?? '-'}`;
+
+      // 1. 自分の使用ブキ別
+      const myWeaponMap = {};
+      validMatches.forEach(m => {
+        const selfP = (m.allies || []).find(p => p.is_self) || m.allies?.[0];
+        if (!selfP || !selfP.weapon) return;
+        if (!myWeaponMap[selfP.weapon]) myWeaponMap[selfP.weapon] = { win: 0, lose: 0, k: 0, d: 0 };
+        if (m.result === 'WIN') myWeaponMap[selfP.weapon].win++;
+        else myWeaponMap[selfP.weapon].lose++;
+        myWeaponMap[selfP.weapon].k += getSoloKills(selfP);
+        myWeaponMap[selfP.weapon].d += (selfP.deaths ?? 0);
+      });
+
+      const myWeaponTbody = document.querySelector('#myWeaponTable tbody');
+      myWeaponTbody.innerHTML = '';
+      Object.entries(myWeaponMap)
+        .map(([weapon, s]) => {
+          const total = s.win + s.lose;
+          return {
+            weapon,
+            total,
+            win: s.win,
+            lose: s.lose,
+            rate: (s.win / total) * 100,
+            avgK: (s.k / total).toFixed(1),
+            avgD: (s.d / total).toFixed(1)
+          };
+        })
+        .sort((a, b) => b.total - a.total || b.rate - a.rate)
+        .forEach(item => {
+          myWeaponTbody.innerHTML += `<tr><td>${item.weapon}</td><td>${item.total}</td><td>${item.win}勝${item.lose}敗</td>${renderRateCell(item.rate)}<td>${item.avgK} / ${item.avgD}</td></tr>`;
+        });
+
+      // 2. ステージ別
+      const stageMap = {};
+      validMatches.forEach(m => {
+        if (!stageMap[m.stage]) stageMap[m.stage] = { win: 0, lose: 0 };
+        if (m.result === 'WIN') stageMap[m.stage].win++;
+        else stageMap[m.stage].lose++;
+      });
+
+      const stageTbody = document.querySelector('#stageTable tbody');
+      stageTbody.innerHTML = '';
+      Object.entries(stageMap)
+        .map(([stage, s]) => ({ stage, total: s.win + s.lose, win: s.win, lose: s.lose, rate: (s.win / (s.win + s.lose)) * 100 }))
+        .sort((a, b) => b.rate - a.rate || b.total - a.total)
+        .forEach(item => {
+          stageTbody.innerHTML += `<tr><td>${item.stage}</td><td>${item.total}</td><td>${item.win}勝${item.lose}敗</td>${renderRateCell(item.rate)}</tr>`;
+        });
+
+      // 3. 味方ブキ別（TOP10）
+      const allyWeaponMap = {};
+      validMatches.forEach(m => {
+        (m.allies || []).filter(p => !p.is_self && p.weapon).forEach(p => {
+          if (!allyWeaponMap[p.weapon]) allyWeaponMap[p.weapon] = { win: 0, lose: 0 };
+          if (m.result === 'WIN') allyWeaponMap[p.weapon].win++;
+          else allyWeaponMap[p.weapon].lose++;
+        });
+      });
+
+      const allyTbody = document.querySelector('#allyWeaponTable tbody');
+      allyTbody.innerHTML = '';
+      Object.entries(allyWeaponMap)
+        .map(([weapon, s]) => ({ weapon, total: s.win + s.lose, win: s.win, lose: s.lose, rate: (s.win / (s.win + s.lose)) * 100 }))
+        .sort((a, b) => b.rate - a.rate || b.total - a.total)
+        .slice(0, 10)
+        .forEach(item => {
+          allyTbody.innerHTML += `<tr><td>${item.weapon}</td><td>${item.total}</td><td>${item.win}勝${item.lose}敗</td>${renderRateCell(item.rate)}</tr>`;
+        });
+
+      // 4. 敵ブキ別（TOP10）
+      const enemyWeaponMap = {};
+      validMatches.forEach(m => {
+        (m.enemies || []).filter(p => p.weapon).forEach(p => {
+          if (!enemyWeaponMap[p.weapon]) enemyWeaponMap[p.weapon] = { win: 0, lose: 0 };
+          if (m.result === 'WIN') enemyWeaponMap[p.weapon].win++;
+          else enemyWeaponMap[p.weapon].lose++;
+        });
+      });
+
+      const enemyTbody = document.querySelector('#enemyWeaponTable tbody');
+      enemyTbody.innerHTML = '';
+      Object.entries(enemyWeaponMap)
+        .map(([weapon, s]) => ({ weapon, total: s.win + s.lose, win: s.win, lose: s.lose, rate: (s.win / (s.win + s.lose)) * 100 }))
+        .sort((a, b) => a.rate - b.rate || b.total - a.total)
+        .slice(0, 10)
+        .forEach(item => {
+          enemyTbody.innerHTML += `<tr><td>${item.weapon}</td><td>${item.total}</td><td>${item.win}勝${item.lose}敗</td>${renderRateCell(item.rate)}</tr>`;
+        });
+
+      // 5. イカリング3風 バトル履歴カード（最新50試合）
+      const histContainer = document.getElementById('historyList');
+      histContainer.innerHTML = '';
+      filteredAll.slice(0, 50).forEach(m => {
+        const selfP = (m.allies || []).find(p => p.is_self) || m.allies?.[0] || {};
+        const soloK = getSoloKills(selfP);
+        const resClass = m.result === 'WIN' ? 'win' : (m.result === 'LOSE' ? 'lose' : 'draw');
+
+        const allyChips = (m.allies || []).map(p =>
+          `<span class="weapon-chip ally-chip ${p.is_self ? 'self' : ''}">${p.is_self ? '★ ' : ''}${p.weapon}</span>`
+        ).join('');
+
+        const enemyChips = (m.enemies || []).map(p =>
+          `<span class="weapon-chip enemy-chip">${p.weapon}</span>`
+        ).join('');
+
+        histContainer.innerHTML += `
+          <div class="match-card ${resClass}">
+            <div>
+              <div class="match-result-tag">${m.result}</div>
+              <div style="font-size:14px; font-weight:700; margin-top:4px;">${m.rule} / ${m.stage}</div>
+              <div style="font-size:13px; font-weight:700; color:var(--text-sub); margin-top:3px;">
+                単独K:${soloK} / A:${selfP.assists ?? 0} / D:${selfP.deaths ?? 0} / SP:${selfP.specials ?? 0}
+              </div>
+            </div>
+            <div>
+              <div class="team-line" style="margin-bottom:6px;"><span class="badge-ally">味方</span> ${allyChips}</div>
+              <div class="team-line"><span class="badge-enemy">敵</span> ${enemyChips}</div>
+            </div>
+            <div>
+              <button class="danger" onclick="deleteMatch(${m.id})">削除</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+  </script>
+</body>
+</html>

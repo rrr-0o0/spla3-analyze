@@ -682,7 +682,7 @@
   <script>
     const API_KEY_STORAGE = 'spla3_gemini_api_key';
     const MATCHES_STORAGE = 'spla3_saved_matches_v1';
-    const WEAPON_DICT_STORAGE = 'spla3_learned_weapons_v3';
+    const WEAPON_DICT_STORAGE = 'spla3_learned_weapons_v4';
     const THEME_STORAGE = 'spla3_ui_theme_v1';
 
     let savedMatches = JSON.parse(localStorage.getItem(MATCHES_STORAGE) || '[]');
@@ -905,7 +905,8 @@
         let rawIcons = await extractPlayerIconsFromImage(files[0]);
         if (files.length > 1 && rawIcons.length < 8) {
           const secondIcons = await extractPlayerIconsFromImage(files[1]);
-          rawIcons = [...rawIcons, ...secondIcons].slice(0, 8);
+          const needed = 8 - rawIcons.length;
+          rawIcons = [...rawIcons, ...secondIcons.slice(-needed)];
         }
         const imageParts = await Promise.all(files.map(fileToGenerativePart));
         const parsed = await callGeminiVisionWithFallback(apiKey, imageParts, statusBox);
@@ -951,7 +952,6 @@
         0, 0, 44, 44
       );
 
-      // 外周の黒背景を除外した内側76%を20x20で高精細サンプリング
       const innerSize = circleDiameter * 0.76;
       const small = document.createElement('canvas');
       small.width = 20;
@@ -985,14 +985,17 @@
           const fullCtx = fullCanvas.getContext('2d');
           fullCtx.drawImage(img, 0, 0);
 
-          // 左列(x: 4%〜16%)の暗い丸バッジを自動検出してY座標ズレを防止
-          const scanX0 = Math.round(w * 0.04);
-          const scanX1 = Math.round(w * 0.16);
+          // 左側の円形アイコン列（x: 5%〜15.5%）のみをスキャン
+          const scanX0 = Math.round(w * 0.05);
+          const scanX1 = Math.round(w * 0.155);
           const scanW = scanX1 - scanX0;
           const imgData = fullCtx.getImageData(scanX0, 0, scanW, h).data;
 
+          const startY = Math.round(h * 0.16);
+          const endY = Math.round(h * 0.92);
           const rowCounts = new Array(h).fill(0);
-          for (let y = Math.round(h * 0.12); y < Math.round(h * 0.94); y++) {
+
+          for (let y = startY; y < endY; y++) {
             let cnt = 0;
             for (let x = 0; x < scanW; x++) {
               const idx = (y * scanW + x) * 4;
@@ -1003,12 +1006,12 @@
             rowCounts[y] = cnt;
           }
 
-          const minRowDark = Math.max(8, Math.round(w * 0.036));
+          const minRowDark = Math.max(8, Math.round(w * 0.035));
           const bands = [];
           let inBand = false;
           let bandStart = 0;
 
-          for (let y = Math.round(h * 0.12); y < Math.round(h * 0.94); y++) {
+          for (let y = startY; y < endY; y++) {
             if (rowCounts[y] >= minRowDark) {
               if (!inBand) {
                 inBand = true;
@@ -1017,38 +1020,46 @@
             } else if (inBand) {
               inBand = false;
               const bandH = y - bandStart;
-              if (bandH >= w * 0.042 && bandH <= w * 0.125) {
+              if (bandH >= w * 0.05 && bandH <= w * 0.11) {
                 bands.push({ y0: bandStart, y1: y });
               }
             }
           }
 
-          if (bands.length >= 4 && bands.length <= 8) {
-            const detected = bands.map(b => {
-              let sumX = 0, sumY = 0, count = 0;
-              let minX = scanW, maxX = 0;
-              for (let y = b.y0; y < b.y1; y++) {
-                for (let x = 0; x < scanW; x++) {
-                  const idx = (y * scanW + x) * 4;
-                  if (imgData[idx] < 36 && imgData[idx + 1] < 38 && imgData[idx + 2] < 45) {
-                    sumX += x;
-                    sumY += y;
-                    count++;
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                  }
+          // 横長のヘッダー帯を除外し、円形（縦横比が近いもの）だけを抽出
+          const validCircles = [];
+          for (const b of bands) {
+            let sumX = 0, sumY = 0, count = 0;
+            let minX = scanW, maxX = 0;
+            for (let y = b.y0; y < b.y1; y++) {
+              for (let x = 0; x < scanW; x++) {
+                const idx = (y * scanW + x) * 4;
+                if (imgData[idx] < 36 && imgData[idx + 1] < 38 && imgData[idx + 2] < 45) {
+                  sumX += x;
+                  sumY += y;
+                  count++;
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
                 }
               }
-              const cx = count > 0 ? scanX0 + sumX / count : w * 0.0975;
-              const cy = count > 0 ? sumY / count : (b.y0 + b.y1) / 2;
-              const diam = Math.max(b.y1 - b.y0, maxX - minX, w * 0.075);
-              return buildIconCropResult(img, cx, cy, diam);
-            });
-            resolve(detected);
+            }
+            const bandH = b.y1 - b.y0;
+            const bandW = maxX - minX + 1;
+            const aspect = bandH / Math.max(1, bandW);
+            if (aspect >= 0.72 && aspect <= 1.38 && count > 40) {
+              const cx = scanX0 + sumX / count;
+              const cy = sumY / count;
+              const diam = Math.max(bandH, bandW, w * 0.075);
+              validCircles.push(buildIconCropResult(img, cx, cy, diam));
+            }
+          }
+
+          if (validCircles.length >= 4 && validCircles.length <= 8) {
+            resolve(validCircles);
             return;
           }
 
-          // フォールバック（従来比率ベース）
+          // フォールバック（固定比率ベース）
           const centerYList = [
             0.2865, 0.3533, 0.4201, 0.4869,
             0.6065, 0.6733, 0.7401, 0.8069
@@ -1114,7 +1125,6 @@
           }
         }
       }
-      // 亜種（無印とフォイル等）を誤判定しないよう閾値を厳格化
       return minDiff <= 11 ? bestName : null;
     }
 
@@ -1280,7 +1290,6 @@
         if (weaponName && currentIconSignatures[i]) {
           const newSig = currentIconSignatures[i].sig;
           const existing = getWeaponSamples(learnedWeapons[weaponName]).filter(s => s.length === newSig.length);
-          // 同じパターンがなければ最大3サンプルまで蓄積して精度向上
           const isDuplicate = existing.some(s => {
             let d = 0;
             for (let k = 0; k < newSig.length; k++) d += Math.abs(s[k] - newSig[k]);

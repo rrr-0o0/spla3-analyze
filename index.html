@@ -682,7 +682,7 @@
   <script>
     const API_KEY_STORAGE = 'spla3_gemini_api_key';
     const MATCHES_STORAGE = 'spla3_saved_matches_v1';
-    const WEAPON_DICT_STORAGE = 'spla3_learned_weapons_v4';
+    const WEAPON_DICT_STORAGE = 'spla3_learned_weapons_v2';
     const THEME_STORAGE = 'spla3_ui_theme_v1';
 
     let savedMatches = JSON.parse(localStorage.getItem(MATCHES_STORAGE) || '[]');
@@ -902,12 +902,7 @@
       statusBox.textContent = `画像（${files.length}枚）を解析中...`;
 
       try {
-        let rawIcons = await extractPlayerIconsFromImage(files[0]);
-        if (files.length > 1 && rawIcons.length < 8) {
-          const secondIcons = await extractPlayerIconsFromImage(files[1]);
-          const needed = 8 - rawIcons.length;
-          rawIcons = [...rawIcons, ...secondIcons.slice(-needed)];
-        }
+        const rawIcons = await extractPlayerIconsFromImage(files[0]);
         const imageParts = await Promise.all(files.map(fileToGenerativePart));
         const parsed = await callGeminiVisionWithFallback(apiKey, imageParts, statusBox);
 
@@ -937,170 +932,76 @@
       }
     }
 
-    function buildIconCropResult(img, finalCx, finalCy, circleDiameter) {
-      const previewSize = circleDiameter * 0.92;
-      const c = document.createElement('canvas');
-      c.width = 44;
-      c.height = 44;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(
-        img,
-        finalCx - previewSize / 2,
-        finalCy - previewSize / 2,
-        previewSize,
-        previewSize,
-        0, 0, 44, 44
-      );
-
-      const innerSize = circleDiameter * 0.76;
-      const small = document.createElement('canvas');
-      small.width = 20;
-      small.height = 20;
-      const sCtx = small.getContext('2d');
-      sCtx.drawImage(
-        img,
-        finalCx - innerSize / 2,
-        finalCy - innerSize / 2,
-        innerSize,
-        innerSize,
-        0, 0, 20, 20
-      );
-      const data = sCtx.getImageData(0, 0, 20, 20).data;
-      const sig = [];
-      for (let j = 0; j < data.length; j += 4) {
-        sig.push(data[j], data[j + 1], data[j + 2]);
-      }
-      return { dataUrl: c.toDataURL(), sig };
-    }
-
     function extractPlayerIconsFromImage(file) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const w = img.width;
-          const h = img.height;
-          const fullCanvas = document.createElement('canvas');
-          fullCanvas.width = w;
-          fullCanvas.height = h;
-          const fullCtx = fullCanvas.getContext('2d');
-          fullCtx.drawImage(img, 0, 0);
-
-          // 左側の円形アイコン列（x: 5%〜15.5%）のみをスキャン
-          const scanX0 = Math.round(w * 0.05);
-          const scanX1 = Math.round(w * 0.155);
-          const scanW = scanX1 - scanX0;
-          const imgData = fullCtx.getImageData(scanX0, 0, scanW, h).data;
-
-          const startY = Math.round(h * 0.16);
-          const endY = Math.round(h * 0.92);
-          const rowCounts = new Array(h).fill(0);
-
-          for (let y = startY; y < endY; y++) {
-            let cnt = 0;
-            for (let x = 0; x < scanW; x++) {
-              const idx = (y * scanW + x) * 4;
-              if (imgData[idx] < 36 && imgData[idx + 1] < 38 && imgData[idx + 2] < 45) {
-                cnt++;
-              }
-            }
-            rowCounts[y] = cnt;
-          }
-
-          const minRowDark = Math.max(8, Math.round(w * 0.035));
-          const bands = [];
-          let inBand = false;
-          let bandStart = 0;
-
-          for (let y = startY; y < endY; y++) {
-            if (rowCounts[y] >= minRowDark) {
-              if (!inBand) {
-                inBand = true;
-                bandStart = y;
-              }
-            } else if (inBand) {
-              inBand = false;
-              const bandH = y - bandStart;
-              if (bandH >= w * 0.05 && bandH <= w * 0.11) {
-                bands.push({ y0: bandStart, y1: y });
-              }
-            }
-          }
-
-          // 横長のヘッダー帯を除外し、円形（縦横比が近いもの）だけを抽出
-          const validCircles = [];
-          for (const b of bands) {
-            let sumX = 0, sumY = 0, count = 0;
-            let minX = scanW, maxX = 0;
-            for (let y = b.y0; y < b.y1; y++) {
-              for (let x = 0; x < scanW; x++) {
-                const idx = (y * scanW + x) * 4;
-                if (imgData[idx] < 36 && imgData[idx + 1] < 38 && imgData[idx + 2] < 45) {
-                  sumX += x;
-                  sumY += y;
-                  count++;
-                  if (x < minX) minX = x;
-                  if (x > maxX) maxX = x;
-                }
-              }
-            }
-            const bandH = b.y1 - b.y0;
-            const bandW = maxX - minX + 1;
-            const aspect = bandH / Math.max(1, bandW);
-            if (aspect >= 0.72 && aspect <= 1.38 && count > 40) {
-              const cx = scanX0 + sumX / count;
-              const cy = sumY / count;
-              const diam = Math.max(bandH, bandW, w * 0.075);
-              validCircles.push(buildIconCropResult(img, cx, cy, diam));
-            }
-          }
-
-          if (validCircles.length >= 4 && validCircles.length <= 8) {
-            resolve(validCircles);
-            return;
-          }
-
-          // フォールバック（固定比率ベース）
+          const results = [];
           const centerYList = [
             0.2865, 0.3533, 0.4201, 0.4869,
             0.6065, 0.6733, 0.7401, 0.8069
           ];
-          const baseCenterX = w * 0.0975;
-          const iconSize = w * 0.084;
-          const fallbackResults = [];
+          const baseCenterX = img.width * 0.0975;
+          const iconSize = img.width * 0.084;
+
+          const fullCanvas = document.createElement('canvas');
+          fullCanvas.width = img.width;
+          fullCanvas.height = img.height;
+          const fullCtx = fullCanvas.getContext('2d');
+          fullCtx.drawImage(img, 0, 0);
 
           for (let i = 0; i < 8; i++) {
-            const approxCy = h * centerYList[i];
+            const approxCy = img.height * centerYList[i];
             const searchRadius = Math.round(iconSize * 0.65);
             const sx0 = Math.max(0, Math.round(baseCenterX - searchRadius));
             const sy0 = Math.max(0, Math.round(approxCy - searchRadius));
-            const sw = Math.min(w - sx0, searchRadius * 2);
-            const sh = Math.min(h - sy0, searchRadius * 2);
+            const sw = Math.min(img.width - sx0, searchRadius * 2);
+            const sh = Math.min(img.height - sy0, searchRadius * 2);
 
             const patch = fullCtx.getImageData(sx0, sy0, sw, sh).data;
             let sumX = 0, sumY = 0, count = 0;
+
             for (let py = 0; py < sh; py++) {
               for (let px = 0; px < sw; px++) {
                 const idx = (py * sw + px) * 4;
-                if (patch[idx] < 36 && patch[idx + 1] < 38 && patch[idx + 2] < 45) {
+                const r = patch[idx], g = patch[idx + 1], b = patch[idx + 2];
+                if (r < 34 && g < 36 && b < 42) {
                   sumX += px;
                   sumY += py;
                   count++;
                 }
               }
             }
-            const finalCx = count > 40 ? (sx0 + sumX / count) : baseCenterX;
-            const finalCy = count > 40 ? (sy0 + sumY / count) : approxCy;
-            fallbackResults.push(buildIconCropResult(img, finalCx, finalCy, iconSize));
+
+            const finalCx = count > 50 ? (sx0 + sumX / count) : baseCenterX;
+            const finalCy = count > 50 ? (sy0 + sumY / count) : approxCy;
+
+            const cropX = finalCx - iconSize / 2;
+            const cropY = finalCy - iconSize / 2;
+
+            const c = document.createElement('canvas');
+            c.width = 40;
+            c.height = 40;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, cropX, cropY, iconSize, iconSize, 0, 0, 40, 40);
+
+            const small = document.createElement('canvas');
+            small.width = 16;
+            small.height = 16;
+            const sCtx = small.getContext('2d');
+            sCtx.drawImage(c, 0, 0, 16, 16);
+            const data = sCtx.getImageData(0, 0, 16, 16).data;
+            const sig = [];
+            for (let j = 0; j < data.length; j += 4) {
+              sig.push(data[j], data[j + 1], data[j + 2]);
+            }
+
+            results.push({ dataUrl: c.toDataURL(), sig });
           }
-          resolve(fallbackResults);
+          resolve(results);
         };
         img.src = URL.createObjectURL(file);
       });
-    }
-
-    function getWeaponSamples(entry) {
-      if (!Array.isArray(entry) || entry.length === 0) return [];
-      return Array.isArray(entry[0]) ? entry : [entry];
     }
 
     function matchLearnedWeapon(sig) {
@@ -1111,21 +1012,19 @@
       let minDiff = Infinity;
 
       for (const name of names) {
-        const samples = getWeaponSamples(learnedWeapons[name]);
-        for (const target of samples) {
-          if (target.length !== sig.length) continue;
-          let diff = 0;
-          for (let i = 0; i < sig.length; i++) {
-            diff += Math.abs(sig[i] - target[i]);
-          }
-          const avgDiff = diff / sig.length;
-          if (avgDiff < minDiff) {
-            minDiff = avgDiff;
-            bestName = name;
-          }
+        const target = learnedWeapons[name];
+        if (!Array.isArray(target) || target.length !== sig.length) continue;
+        let diff = 0;
+        for (let i = 0; i < sig.length; i++) {
+          diff += Math.abs(sig[i] - target[i]);
+        }
+        const avgDiff = diff / sig.length;
+        if (avgDiff < minDiff) {
+          minDiff = avgDiff;
+          bestName = name;
         }
       }
-      return minDiff <= 11 ? bestName : null;
+      return minDiff <= 20 ? bestName : null;
     }
 
     function fileToGenerativePart(file) {
@@ -1147,8 +1046,8 @@
 
     async function callGeminiVisionWithFallback(apiKey, imageParts, statusBox) {
       const models = [
-        'gemini-3.5-flash',
         'gemini-3.5-flash-lite',
+        'gemini-3.5-flash',
         'gemini-3.6-flash',
         'gemini-3.8-flash'
       ];
@@ -1189,7 +1088,7 @@
 2. 勝ち試合（WIN）のときは上段が味方（allies）・下段が敵（enemies）、負け試合（LOSE）のときは下段が味方（allies）・上段が敵（enemies）になる。必ず黄色い矢印アイコンがついているプレイヤーがいるチームを allies とすること。
 3. 黄色い矢印アイコンがついている1人を is_self: true にし、他は false にする。
 4. キル表記「x6 <2>」は kills_total: 6, assists: 2 とする（カッコなしは assists: 0）。
-5. ブキ名の判別は極めて重要：左端のメインウェポンアイコンの「本体色・ステッカー（コラボ・デコ・フォイル・ヒュー・カスタム・煌・爪・箔・艶・彩・封・圧・彗・燈・惑・繚・角・蹄・耀・GECK・SNAK・COBR・FRZN・WNTR・FRST・PYTN・ASH・OWL・CREM・BRNZ・MILK・RUST）」の有無と、プレイヤー名右横に表示されている「スペシャルウェポンアイコン」を必ずセットで照合すること（例：ヴァリアブルローラーはマルチミサイル、ヴァリアブルローラーフォイルはスミナガシート）。
+5. 左端のメインウェポンアイコンの形・色と、右端のスペシャルウェポンアイコンの組み合わせを照合し、最も一致する実在ブキ名をリストから選択する。
 6. Xパワーが見えない・計測中の場合は null とする。`;
 
       let lastError = null;
@@ -1260,7 +1159,7 @@
           <span class="${p.team === 'ally' ? 'badge-ally' : 'badge-enemy'}">${p.team === 'ally' ? '味方' : '敵'}</span>
           ${thumbHtml}
           <label style="font-size:13px; font-weight:700;"><input type="checkbox" data-field="is_self" ${p.is_self ? 'checked' : ''}> 自分</label>
-          <input type="text" list="weaponCandidates" data-field="weapon" value="${p.weapon || ''}" placeholder="ブキ名" style="width:220px;">
+          <input type="text" list="weaponCandidates" data-field="weapon" value="${p.weapon || ''}" placeholder="ブキ名" style="width:210px;">
           ${learnedTag}
           <span style="font-size:14px; font-weight:700;" title="合計${totalK} - アシスト${assists}">単独K:<input type="text" data-field="kills" value="${soloKills}" style="width:40px; padding:5px; text-align:center;"></span>
           <span style="font-size:14px; font-weight:700;">A:<input type="text" data-field="assists" value="${assists}" style="width:40px; padding:5px; text-align:center;"></span>
@@ -1288,16 +1187,7 @@
         const assists = parseInt(row.querySelector('[data-field="assists"]').value, 10) || 0;
 
         if (weaponName && currentIconSignatures[i]) {
-          const newSig = currentIconSignatures[i].sig;
-          const existing = getWeaponSamples(learnedWeapons[weaponName]).filter(s => s.length === newSig.length);
-          const isDuplicate = existing.some(s => {
-            let d = 0;
-            for (let k = 0; k < newSig.length; k++) d += Math.abs(s[k] - newSig[k]);
-            return (d / newSig.length) < 3;
-          });
-          if (!isDuplicate) {
-            learnedWeapons[weaponName] = [...existing.slice(-2), newSig];
-          }
+          learnedWeapons[weaponName] = currentIconSignatures[i].sig;
         }
 
         const updatedPlayer = {

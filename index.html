@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,700;1,700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
   <style>
-    /* テーマ別カラー変数（高コントラスト・グレー文字なし） */
     :root, [data-theme="xmatch"] {
       --bg-body: #070d19;
       --bg-pattern: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
@@ -80,7 +79,6 @@
 
     .container { max-width: 1240px; margin: 0 auto; }
 
-    /* ヘッダー */
     header {
       display: flex;
       justify-content: space-between;
@@ -156,7 +154,6 @@
       flex-wrap: wrap;
     }
 
-    /* カード共通 */
     .card {
       background-color: var(--bg-card);
       border: 2px solid var(--border-card);
@@ -246,7 +243,6 @@
       cursor: pointer;
     }
 
-    /* アップロードエリア */
     .upload-box {
       border: 3px dashed var(--accent-primary);
       border-radius: 14px;
@@ -278,7 +274,6 @@
       border-radius: 6px;
     }
 
-    /* KPIサマリー */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -316,7 +311,6 @@
     }
     .kpi-sub { font-size: 13px; color: var(--ink-win); font-weight: 700; margin-top: 4px; }
 
-    /* 分析グリッド */
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -371,7 +365,6 @@
     .win-high { color: var(--ink-win); font-family: "Chakra Petch", sans-serif; font-size: 15px; font-weight: 700; }
     .win-low { color: var(--ink-lose); font-family: "Chakra Petch", sans-serif; font-size: 15px; font-weight: 700; }
 
-    /* 勝率ゲージバー */
     .rate-bar-bg {
       width: 100%;
       height: 6px;
@@ -387,7 +380,6 @@
       border-radius: 99px;
     }
 
-    /* 編集フォーム行 */
     .player-edit-row {
       display: flex;
       align-items: center;
@@ -404,7 +396,6 @@
       box-shadow: 0 0 10px rgba(250, 204, 21, 0.2);
     }
 
-    /* 味方＝青・敵＝黄色（全テーマ共通でくっきり見やすく） */
     .badge-ally {
       display: inline-block;
       background-color: #2563eb;
@@ -443,7 +434,6 @@
       object-fit: cover;
     }
 
-    /* 絞り込みバー */
     .filter-bar {
       display: flex;
       gap: 14px;
@@ -456,7 +446,6 @@
       border: 1px solid var(--border-card);
     }
 
-    /* イカリング3風 バトル履歴カード（最新50試合） */
     .history-list {
       display: flex;
       flex-direction: column;
@@ -534,7 +523,6 @@
       </div>
 
       <div class="toolbar">
-        <!-- テーマ切替ボタン -->
         <div class="theme-switcher" title="画面のデザインテーマを切り替え">
           <button class="theme-btn active" data-set-theme="xmatch" onclick="setTheme('xmatch')">Xマッチ</button>
           <button class="theme-btn" data-set-theme="bankara" onclick="setTheme('bankara')">バンカラ</button>
@@ -542,13 +530,13 @@
         </div>
 
         <span style="font-size: 13px; font-weight: 700; color: var(--text-sub);">学習アイコン: <strong id="learnedCount">0</strong>種</span>
+        <button class="sub-btn" onclick="exportWeaponDict()" title="GitHub配布用の辞書ファイル(weapons.json)を出力">辞書書き出し</button>
         <button class="sub-btn" onclick="exportBackup()">バックアップ保存</button>
         <button class="sub-btn" onclick="document.getElementById('importInput').click()">復元</button>
         <input type="file" id="importInput" accept=".json" style="display:none" onchange="importBackup(event)">
       </div>
     </header>
 
-    <!-- 1. APIキー設定 -->
     <details class="card" id="apiDetails" style="padding: 16px 22px;">
       <summary style="cursor: pointer; font-weight: 700; color: var(--accent-primary); font-size: 15px;">
         1. Gemini APIキー設定（<span id="keyStatus" style="color: var(--ink-win);">未設定</span>）※クリックで開閉
@@ -560,7 +548,6 @@
       </div>
     </details>
 
-    <!-- 2. スクショアップロード＆AI解析 -->
     <div class="card">
       <div class="section-title">2. リザルト登録（クリックまたは画像をドラッグ＆ドロップ）</div>
       <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
@@ -569,7 +556,6 @@
       </div>
       <div id="statusBox" class="status">待機中：スクショを入れると自動で読み取り＆単独キル計算を行います。</div>
 
-      <!-- 解析結果の確認・修正フォーム -->
       <div id="reviewArea" style="display:none; margin-top: 20px; padding-top: 18px; border-top: 2px dashed var(--border-card);">
         <div class="section-title">3. 読み取り結果の確認・修正（保存時にブキアイコンも学習）</div>
         <div class="toolbar" style="margin-bottom: 14px;">
@@ -604,11 +590,9 @@
       </div>
     </div>
 
-    <!-- 4. 分析ダッシュボード -->
     <div class="card">
       <div class="section-title">4. 戦績・ブキ相性アナリティクス</div>
 
-      <!-- 絞り込みフィルター -->
       <div class="filter-bar">
         <strong style="color: var(--accent-secondary); font-size: 14px;">フィルター：</strong>
         <label style="font-size: 14px; font-weight: 700;">ルール：
@@ -627,7 +611,6 @@
         </label>
       </div>
 
-      <!-- KPIサマリー -->
       <div class="kpi-grid">
         <div class="kpi-box">
           <div class="kpi-label">WIN RATE / 勝率</div>
@@ -651,7 +634,6 @@
         </div>
       </div>
 
-      <!-- 上段2テーブル：自分のブキ別 & ステージ別 -->
       <div class="grid-2">
         <div class="sub-panel">
           <div class="panel-header" style="color: var(--ink-win);">■ 自分の使用ブキ別 成績</div>
@@ -670,7 +652,6 @@
         </div>
       </div>
 
-      <!-- 下段2テーブル：味方ブキ別TOP10 & 敵ブキ別TOP10 -->
       <div class="grid-2">
         <div class="sub-panel">
           <div class="panel-header" style="color: #60a5fa;">■ 味方に来たブキ別 勝率（TOP10）</div>
@@ -689,7 +670,6 @@
         </div>
       </div>
 
-      <!-- イカリング3風 バトル履歴カード（最新50試合） -->
       <div style="margin-top: 24px;">
         <div class="panel-header" style="color: var(--accent-secondary);">■ バトル履歴（最新50試合 / Kは単独キル）</div>
         <div class="history-list" id="historyList"></div>
@@ -806,6 +786,22 @@
     updateLearnedCount();
     updateMyWeaponFilterOptions();
     renderAnalytics();
+    loadSharedWeaponDict();
+
+    async function loadSharedWeaponDict() {
+      try {
+        const res = await fetch('./weapons.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const sharedDict = await res.json();
+        if (sharedDict && typeof sharedDict === 'object') {
+          learnedWeapons = { ...sharedDict, ...learnedWeapons };
+          localStorage.setItem(WEAPON_DICT_STORAGE, JSON.stringify(learnedWeapons));
+          updateLearnedCount();
+        }
+      } catch (e) {
+        // ローカル環境や未配置時は無視
+      }
+    }
 
     function updateLearnedCount() {
       document.getElementById('learnedCount').textContent = Object.keys(learnedWeapons).length;
@@ -825,6 +821,14 @@
       localStorage.removeItem(WEAPON_DICT_STORAGE);
       updateLearnedCount();
       alert('学習データをリセットしました。');
+    }
+
+    function exportWeaponDict() {
+      const blob = new Blob([JSON.stringify(learnedWeapons)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'weapons.json';
+      a.click();
     }
 
     function exportBackup() {
@@ -1326,7 +1330,6 @@
       document.getElementById('kpiPaint').textContent = `${avgPaint}p`;
       document.getElementById('kpiXp').textContent = `最新Xパワー: ${latestXp ?? '-'}`;
 
-      // 1. 自分の使用ブキ別
       const myWeaponMap = {};
       validMatches.forEach(m => {
         const selfP = (m.allies || []).find(p => p.is_self) || m.allies?.[0];
@@ -1358,7 +1361,6 @@
           myWeaponTbody.innerHTML += `<tr><td>${item.weapon}</td><td>${item.total}</td><td>${item.win}勝${item.lose}敗</td>${renderRateCell(item.rate)}<td>${item.avgK} / ${item.avgD}</td></tr>`;
         });
 
-      // 2. ステージ別
       const stageMap = {};
       validMatches.forEach(m => {
         if (!stageMap[m.stage]) stageMap[m.stage] = { win: 0, lose: 0 };
@@ -1375,7 +1377,6 @@
           stageTbody.innerHTML += `<tr><td>${item.stage}</td><td>${item.total}</td><td>${item.win}勝${item.lose}敗</td>${renderRateCell(item.rate)}</tr>`;
         });
 
-      // 3. 味方ブキ別（TOP10）
       const allyWeaponMap = {};
       validMatches.forEach(m => {
         (m.allies || []).filter(p => !p.is_self && p.weapon).forEach(p => {
@@ -1395,7 +1396,6 @@
           allyTbody.innerHTML += `<tr><td>${item.weapon}</td><td>${item.total}</td><td>${item.win}勝${item.lose}敗</td>${renderRateCell(item.rate)}</tr>`;
         });
 
-      // 4. 敵ブキ別（TOP10）
       const enemyWeaponMap = {};
       validMatches.forEach(m => {
         (m.enemies || []).filter(p => p.weapon).forEach(p => {
@@ -1415,7 +1415,6 @@
           enemyTbody.innerHTML += `<tr><td>${item.weapon}</td><td>${item.total}</td><td>${item.win}勝${item.lose}敗</td>${renderRateCell(item.rate)}</tr>`;
         });
 
-      // 5. イカリング3風 バトル履歴カード（最新50試合）
       const histContainer = document.getElementById('historyList');
       histContainer.innerHTML = '';
       filteredAll.slice(0, 50).forEach(m => {
